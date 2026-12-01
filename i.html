@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>GlowUp</title>
+<style>
+  :root {
+    --bg:#0f1115; --card:#1a1d24; --card-2:#222632;
+    --text:#e8eaed; --muted:#9aa0a6;
+    --accent:#7c9cff; --accent-2:#5b7cfa;
+    --ok:#4ade80; --warn:#fbbf24;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100dvh;
+    display:flex; justify-content:center;
+    padding:max(16px,env(safe-area-inset-top)) 16px calc(80px + env(safe-area-inset-bottom));
+  }
+  .app{width:100%;max-width:480px}
+  h1{font-size:24px;line-height:1.25;margin-bottom:6px}
+  h2{font-size:18px;margin-bottom:12px}
+  p.lead{color:var(--muted);font-size:15px;line-height:1.5;margin-bottom:24px}
+
+  .step-dots{display:flex;gap:6px;margin-bottom:24px}
+  .dot{flex:1;height:4px;border-radius:4px;background:var(--card-2);transition:background .25s}
+  .dot.active{background:var(--accent)}
+
+  .options{display:flex;flex-direction:column;gap:12px;margin-bottom:24px}
+  .option{
+    background:var(--card);border:1.5px solid transparent;border-radius:var(--radius);
+    padding:18px;font-size:16px;color:var(--text);text-align:left;cursor:pointer;
+    transition:border-color .2s,background .2s;display:flex;justify-content:space-between;align-items:center;
+  }
+  .option small{color:var(--muted);font-size:13px;display:block;margin-top:4px;font-weight:400}
+  .option.selected{border-color:var(--accent);background:#1d2333}
+  .option .check{color:var(--accent);font-weight:700;opacity:0}
+  .option.selected .check{opacity:1}
+
+  .btn{
+    width:100%;padding:16px;border-radius:var(--radius);border:none;
+    background:var(--accent-2);color:#fff;font-size:16px;font-weight:600;
+    font-family:inherit;cursor:pointer;transition:opacity .2s;
+  }
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn-ghost{background:var(--card);color:var(--text)}
+
+  .screen{display:none}
+  .screen.active{display:block}
+
+  .home-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}
+  .greeting{font-size:13px;color:var(--muted);margin-bottom:4px}
+  .home-title{font-size:22px}
+
+  .streak{
+    background:var(--card);border-radius:var(--radius);padding:14px 18px;
+    display:flex;align-items:center;gap:12px;margin-bottom:20px;
+  }
+  .streak-num{font-size:28px;font-weight:700;color:var(--accent)}
+  .streak-label{font-size:13px;color:var(--muted);line-height:1.3}
+
+  .progress-bar{height:6px;background:var(--card-2);border-radius:6px;overflow:hidden;margin-bottom:20px}
+  .progress-fill{height:100%;background:var(--ok);width:0;transition:width .35s ease}
+
+  .task{
+    background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:10px;
+    display:flex;align-items:flex-start;gap:14px;cursor:pointer;transition:background .2s;
+  }
+  .task:active{background:var(--card-2)}
+  .task .box{
+    width:24px;height:24px;border-radius:8px;border:2px solid var(--muted);
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    font-size:14px;color:#0f1115;font-weight:900;
+    transition:background .2s,border-color .2s;margin-top:2px;
+  }
+  .task.done .box{background:var(--ok);border-color:var(--ok)}
+  .task.done .t-title{text-decoration:line-through;color:var(--muted)}
+  .t-title{font-size:15px;font-weight:600;margin-bottom:3px}
+  .t-desc{font-size:13px;color:var(--muted);line-height:1.45}
+
+  .hint{
+    background:#1c2434;border-left:3px solid var(--accent);border-radius:12px;
+    padding:14px 16px;font-size:13px;color:var(--muted);line-height:1.5;margin-top:16px;
+  }
+  .hint strong{color:var(--text)}
+
+  .guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .guide-card{
+    background:var(--card);border-radius:var(--radius);padding:16px;
+    cursor:pointer;transition:background .2s;border:1.5px solid transparent;
+  }
+  .guide-card:active{background:var(--card-2)}
+  .guide-card .emoji{font-size:24px;margin-bottom:8px}
+  .guide-card .g-title{font-size:14px;font-weight:600;line-height:1.3}
+
+  .guide-detail{display:none}
+  .guide-detail.active{display:block}
+  .guide-detail h1{font-size:22px;margin-bottom:4px}
+  .guide-detail .back{
+    background:none;border:none;color:var(--accent);font-size:15px;
+    cursor:pointer;margin-bottom:16px;padding:4px 0;font-family:inherit;
+  }
+  .tip-item{
+    background:var(--card);border-radius:12px;padding:14px 16px;
+    margin-bottom:8px;font-size:14px;line-height:1.55;color:var(--text);
+  }
+  .tip-item::before{content:"• ";color:var(--accent);font-weight:700}
+  .guide-note{
+    background:#1c2434;border-radius:12px;padding:14px 16px;
+    font-size:13px;color:var(--muted);line-height:1.5;margin-top:14px;
+  }
+
+  .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:8px}
+  .cal-cell{
+    aspect-ratio:1;background:var(--card);border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:var(--muted);
+  }
+  .cal-cell.done{background:var(--ok);color:#0f1115;font-weight:700}
+  .cal-cell.today{border:2px solid var(--accent)}
+  .cal-legend{font-size:12px;color:var(--muted);margin-bottom:24px}
+
+  .achievement{
+    background:var(--card);border-radius:var(--radius);padding:14px 16px;
+    margin-bottom:8px;display:flex;gap:12px;align-items:center;
+    opacity:.45;transition:opacity .3s;
+  }
+  .achievement.unlocked{opacity:1;background:#1d2333}
+  .achievement .a-icon{font-size:28px;flex-shrink:0}
+  .achievement .a-title{font-size:14px;font-weight:600;margin-bottom:2px}
+  .achievement .a-desc{font-size:12px;color:var(--muted);line-height:1.4}
+
+  .nav{
+    position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+    width:100%;max-width:480px;background:rgba(15,17,21,0.95);
+    backdrop-filter:blur(12px);display:flex;
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    gap:4px;border-top:1px solid #222632;
+  }
+  .nav-item{
+    flex:1;background:none;border:none;color:var(--muted);
+    font-family:inherit;font-size:11px;font-weight:600;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:8px 2px;cursor:pointer;border-radius:10px;
+  }
+  .nav-item .nav-icon{font-size:18px}
+  .nav-item.active{color:var(--accent)}
+  .nav.hidden{display:none}
+
+  .soft-modal{
+    position:fixed;inset:0;background:rgba(0,0,0,.7);
+    display:none;align-items:center;justify-content:center;padding:24px;z-index:100;
+  }
+  .soft-modal.show{display:flex}
+  .soft-box{background:var(--card);border-radius:20px;padding:24px;max-width:420px;text-align:center}
+  .soft-box h2{font-size:18px;margin-bottom:12px}
+  .soft-box p{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:20px}
+
+  /* Рост */
+  .growth-card{
+    background:var(--card);border-radius:var(--radius);padding:18px;margin-bottom:16px;
+  }
+  .growth-card h3{font-size:15px;margin-bottom:12px}
+  .input-row{display:flex;gap:10px;margin-bottom:10px}
+  .input-row input{
+    flex:1;background:var(--card-2);border:1.5px solid transparent;
+    border-radius:10px;padding:12px;color:var(--text);font-size:15px;font-family:inherit;
+    min-width:0;
+  }
+  .input-row input:focus{outline:none;border-color:var(--accent)}
+  .input-label{font-size:12px;color:var(--muted);margin-bottom:4px;display:block}
+  .result-box{
+    background:#1d2333;border-radius:12px;padding:14px;margin-top:12px;
+    font-size:14px;line-height:1.6;
+  }
+  .result-box b{color:var(--accent)}
+  .growth-hist{
+    background:var(--card-2);border-radius:10px;padding:10px 12px;
+    font-size:13px;margin-bottom:6px;display:flex;justify-content:space-between;
+  }
+  .chart-wrap{position:relative;height:180px;background:var(--card);border-radius:14px;padding:12px;margin-bottom:16px}
+  .chart-svg{width:100%;height:100%}
+  .warn-box{
+    background:#2a1f1a;border-left:3px solid var(--warn);border-radius:12px;
+    padding:12px 14px;font-size:13px;color:#fcd9b0;line-height:1.5;margin-top:12px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ЭКРАН 1 -->
+  <section id="screen-onboarding" class="screen active">
+    <div class="step-dots">
+      <div class="dot active"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div id="ob-content"></div>
+    <button class="btn" id="ob-next" disabled>Далее</button>
+  </section>
+
+  <!-- ЭКРАН 2: Главная -->
+  <section id="screen-home" class="screen">
+    <div class="home-head">
+      <div>
+        <div class="greeting" id="home-greeting">Привет 👋</div>
+        <div class="home-title">План на сегодня</div>
+      </div>
+    </div>
+    <div class="streak">
+      <div class="streak-num" id="streak-num">0</div>
+      <div class="streak-label">дней подряд<br>ты держишь ритм</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div id="task-list"></div>
+    <div class="hint" id="home-hint"></div>
+  </section>
+
+  <!-- ЭКРАН 3: Гайды -->
+  <section id="screen-guides" class="screen">
+    <div id="guides-list">
+      <h1>Гайды</h1>
+      <p class="lead">Короткие, безопасные советы по каждому блоку.</p>
+      <div class="guide-grid" id="guide-grid"></div>
+    </div>
+    <div id="guide-detail" class="guide-detail"></div>
+  </section>
+
+  <!-- ЭКРАН 4: Рост (новый) -->
+  <section id="screen-growth" class="screen">
+    <h1>📏 Рост</h1>
+    <p class="lead">Прогноз по росту родителей, твой текущий рост и безопасные занятия.</p>
+
+    <div class="growth-card">
+      <h3>Коридор роста (формула Таннера)</h3>
+      <label class="input-label">Рост мамы, см</label>
+      <div class="input-row">
+        <input type="number" id="mom" placeholder="например, 165" inputmode="numeric">
+      </div>
+      <label class="input-label">Рост папы, см</label>
+      <div class="input-row">
+        <input type="number" id="dad" placeholder="например, 178" inputmode="numeric">
+      </div>
+      <button class="btn btn-ghost" onclick="calcCorridor()">Рассчитать коридор</button>
+      <div id="corridor-result"></div>
+    </div>
+
+    <div class="growth-card">
+      <h3>Мой рост сейчас</h3>
+      <label class="input-label">Возраст (лет.месяцы, например 14.3)</label>
+      <div class="input-row">
+        <input type="number" step="0.1" id="ageNow" placeholder="14.3" inputmode="decimal">
+      </div>
+      <label class="input-label">Рост, см</label>
+      <div class="input-row">
+        <input type="number" id="heightNow" placeholder="165" inputmode="numeric">
+      </div>
+      <button class="btn" onclick="addHeight()">Сохранить запись</button>
+      <div id="height-status"></div>
+      <div id="growth-history" style="margin-top:14px"></div>
+    </div>
+
+    <div class="growth-card">
+      <h3>Безопасная программа на рост</h3>
+      <div class="tip-item">Сон 8–10 часов — самый мощный фактор роста до 18 лет.</div>
+      <div class="tip-item">Висы на турнике по 20–30 сек, 3 подхода, не «до боли».</div>
+      <div class="tip-item">Прыжки на месте и через скакалку — 5 минут в день.</div>
+      <div class="tip-item">Плавание, баскетбол, волейбол — вытягивают позвоночник.</div>
+      <div class="tip-item">Растяжка: «кошка», наклоны, висячие позы у стены.</div>
+      <div class="tip-item">Белок в каждом приёме пищи: яйца, рыба, творог, бобовые.</div>
+      <div class="tip-item">Вода и отказ от сладких напитков — поддерживают обмен.</div>
+      <div class="guide-note">
+        ⚠️ До 18 лет — только сон, питание, движение и осанка. Никаких гормонов,
+        добавок и «таблеток для роста» — это опасно. Если рост сильно отстаёт
+        от коридора или есть тревога — обратись к врачу-эндокринологу.
+      </div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 5: Прогресс -->
+  <section id="screen-progress" class="screen">
+    <h1>Прогресс</h1>
+    <p class="lead">Стрик, календарь, достижения и график роста.</p>
+    <h2>Последние 30 дней</h2>
+    <div class="calendar" id="calendar"></div>
+    <div class="cal-legend">Зелёным — дни, когда ты выполнил хотя бы одну задачу.</div>
+    <h2>График роста</h2>
+    <div class="chart-wrap"><svg class="chart-svg" id="growth-chart"></svg></div>
+    <h2>Достижения</h2>
+    <div id="achievements"></div>
+  </section>
+
+</div>
+
+<nav class="nav hidden" id="nav">
+  <button class="nav-item" data-nav="home"><span class="nav-icon">🏠</span>Главная</button>
+  <button class="nav-item" data-nav="guides"><span class="nav-icon">📖</span>Гайды</button>
+  <button class="nav-item" data-nav="growth"><span class="nav-icon">📏</span>Рост</button>
+  <button class="nav-item" data-nav="progress"><span class="nav-icon">📊</span>Прогресс</button>
+</nav>
+
+<div class="soft-modal" id="soft-modal">
+  <div class="soft-box">
+    <h2>Не всё измеримо</h2>
+    <p>
+      То, как ты себя чувствуешь, важнее того, как ты выглядишь в зеркале.
+      Если мысли о внешности давят, мешают спать или есть — это не стыдно.
+      Поговори с близким человеком или врачом: с этим справляются, и ты не один.
+    </p>
+    <button class="btn" onclick="closeSoft()">Понятно</button>
+  </div>
+</div>
+
+<script>
+/* ================= СОСТОЯНИЕ ================= */
+const KEY = "glowup_v2";
+
+const defaultState = () => ({
+  onboarded:false,
+  age:null, goal:null, time:null,
+  streak:0, lastDoneDate:null,
+  done:{},
+  achievements:[],
+  momHeight:null, dadHeight:null,
+  heightLog:[] // [{age:14.3, height:165, date:'YYYY-MM-DD'}]
+});
+
+let STATE = load();
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    return raw ? {...defaultState(), ...JSON.parse(raw)} : defaultState();
+  }catch{ return defaultState(); }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(STATE)); }catch{}
+}
+function todayKey(d=new Date()){
+  return d.getFullYear()+"-"+
+    String(d.getMonth()+1).padStart(2,"0")+"-"+
+    String(d.getDate()).padStart(2,"0");
+}
+function isMinor(){ return STATE.age==="13-15" || STATE.age==="16-17"; }
+
+/* ================= ОНБОРДИНГ ================= */
+const STEPS = [
+  { key:"age", title:"Сколько тебе лет?",
+    lead:"Нужно, чтобы советы были безопасными и подходящими.",
+    options:[
+      {v:"13-15", t:"13–15 лет"},
+      {v:"16-17", t:"16–17 лет"},
+      {v:"18+",   t:"18 и старше"}
+    ]},
+  { key:"goal", title:"Что хочешь улучшить?",
+    lead:"Выбери главное — остальное тоже будет в гайдах.",
+    options:[
+      {v:"skin",    t:"Кожа",    s:"Чистота, ровный тон, уход"},
+      {v:"hair",    t:"Волосы",  s:"Здоровье, стрижка, укладка"},
+      {v:"body",    t:"Фигура",  s:"Тонус, лёгкие тренировки дома"},
+      {v:"posture", t:"Осанка",  s:"Спина, шея, уверенность"},
+      {v:"style",   t:"Стиль",   s:"Одежда, образ, аккуратность"},
+      {v:"growth",  t:"Рост",    s:"Коридор, упражнения, питание"}
+    ]},
+  { key:"time", title:"Сколько минут в день готов уделять?",
+    lead:"Лучше маленький ритм, чем большой и раз в месяц.",
+    options:[
+      {v:5,  t:"5 минут",  s:"Минимум, но каждый день"},
+      {v:15, t:"15 минут", s:"Спокойный темп"},
+      {v:30, t:"30 минут", s:"Когда есть запал"}
+    ]}
+];
+
+let obStep=0, obDraft={age:null,goal:null,time:null};
+
+function renderOnboarding(){
+  const step = STEPS[obStep];
+  const content = document.getElementById("ob-content");
+  content.innerHTML = `
+    <h1>${step.title}</h1>
+    <p class="lead">${step.lead}</p>
+    <div class="options" id="ob-options"></div>`;
+  const opts = document.getElementById("ob-options");
+  step.options.forEach(o=>{
+    const btn = document.createElement("button");
+    btn.className = "option"+(obDraft[step.key]===o.v?" selected":"");
+    btn.innerHTML = `<span>${o.t}${o.s?`<small>${o.s}</small>`:""}</span><span class="check">✓</span>`;
+    btn.onclick = ()=>{
+      obDraft[step.key]=o.v;
+      renderOnboarding();
+      document.getElementById("ob-next").disabled=false;
+    };
+    opts.appendChild(btn);
+  });
+  document.querySelectorAll(".dot").forEach((d,i)=>d.classList.toggle("active",i===obStep));
+  const next = document.getElementById("ob-next");
+  next.disabled = obDraft[step.key]==null;
+  next.textContent = obStep===STEPS.length-1?"Готово":"Далее";
+}
+
+document.getElementById("ob-next").onclick = ()=>{
+  if(obStep < STEPS.length-1){ obStep++; renderOnboarding(); }
+  else{
+    STATE.age=obDraft.age; STATE.goal=obDraft.goal; STATE.time=obDraft.time;
+    STATE.onboarded=true; save();
+    showScreen(STATE.goal==="growth"?"growth":"home");
+    if(STATE.goal==="growth") renderGrowth(); else renderHome();
+  }
+};
+
+/* ================= ПЛАН ================= */
+function generatePlan(){
+  const tasks=[];
+  const minor = isMinor();
+  const t = STATE.time;
+
+  tasks.push({id:"water", title:"Выпить стакан воды утром",
+    desc:"Простые 250 мл после пробуждения — помогают проснуться и запускают пищеварение."});
+  tasks.push({id:"sleep", title:"Лечь спать вовремя",
+    desc: minor ? "Школьнику нужно 8–10 часов сна. Телефон — за час до сна в сторону."
+                : "Старайся спать 7–9 часов. Регулярный режим важнее «идеального»."});
+
+  const goalTasks = {
+    skin:[
+      {id:"face-am", title:"Умыться утром прохладной водой", desc:"Мягкое средство без агрессивных скрабов. Не три кожу."},
+      {id:"spf", title:"Нанести SPF на лицо", desc:"SPF 30+ днём — лучшая защита от пятен. За 15 мин до выхода."},
+      {id:"hands-face", title:"Не трогать лицо руками", desc:"Меньше касаний — меньше бактерий. Акне — к дерматологу, не дави."}
+    ],
+    hair:[
+      {id:"hair-wash", title:"Мыть голову по мере загрязнения", desc:"2–3 раза в неделю. Шампунь — в кожу головы."},
+      {id:"hair-care", title:"Нанести кондиционер на длину", desc:"Только ниже ушей. Смыть прохладной водой."},
+      {id:"hair-comb", title:"Аккуратно расчесаться", desc:"Сначала концы, потом к корням."}
+    ],
+    body:[
+      {id:"walk", title:"Прогулка 15–20 минут", desc:"Быстрый шаг полезнее бега для начала."},
+      {id:"pushup", title:"10 приседаний + 10 отжиманий от стены", desc:"Техника важнее количества. Дыши ровно."},
+      {id:"plank", title:"Планка 20–30 секунд", desc:"Тело — прямая линия. Не задерживай дыхание."}
+    ],
+    posture:[
+      {id:"shoulders", title:"Расправить плечи 3 раза за день", desc:"Сведи лопатки на 5 секунд, расслабь."},
+      {id:"neck", title:"Мягкая растяжка шеи", desc:"Наклоны в стороны по 10 секунд."},
+      {id:"desk", title:"Проверить посадку за столом", desc:"Экран на уровне глаз, ноги на полу."}
+    ],
+    style:[
+      {id:"clothes", title:"Подготовить одежду на завтра", desc:"Чистая, по размеру, без катышков."},
+      {id:"nails", title:"Подстричь ногти", desc:"Коротко, аккуратно, ровно."},
+      {id:"shoe", title:"Почистить обувь", desc:"Чистые кроссовки — половина образа."}
+    ],
+    growth:[
+      {id:"hang", title:"Вис на турнике 20–30 сек × 3", desc:"Расслабь плечи, не раскачивайся. Не «до боли»."},
+      {id:"jump", title:"Прыжки на месте или через скакалку 3–5 мин", desc:"Мягко приземляйся, пружинь коленями."},
+      {id:"stretch", title:"Растяжка 5 мин («кошка», наклоны)", desc:"Плавно, без рывков. Спина и ноги — свободно."},
+      {id:"protein", title:"Белок в каждом приёме пищи", desc:"Яйца, рыба, творог, бобовые. Без добавок."}
+    ]
+  };
+
+  const picked = goalTasks[STATE.goal] || [];
+  const count = t===5?1 : t===15?2 : 3;
+  picked.slice(0,count).forEach(x=>tasks.push(x));
+  return tasks.slice(0, Math.min(5, Math.max(3, tasks.length)));
+}
+
+/* ================= ГЛАВНАЯ ================= */
+function renderHome(){
+  const today = todayKey();
+  const tasks = generatePlan();
+  const doneToday = STATE.done[today] || {};
+
+  document.getElementById("home-greeting").textContent = isMinor()?"Привет, бро 👋":"Привет 👋";
+
+  if(STATE.lastDoneDate && STATE.lastDoneDate !== today){
+    const last = new Date(STATE.lastDoneDate), now = new Date(today);
+    const diffDays = Math.round((now-last)/86400000);
+    if(diffDays>1) STATE.streak = 0;
+  }
+ 
